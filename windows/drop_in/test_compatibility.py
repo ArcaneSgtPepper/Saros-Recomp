@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import struct
 import subprocess
 import sys
@@ -37,6 +38,25 @@ class LauncherCompatibility(unittest.TestCase):
             workspace = root / "prepared"
             app = workspace / "play/app0"
             workspace.mkdir()
+            # Simulate a hard launcher exit as soon as the mount appears,
+            # before the context manager can yield or run cleanup.
+            crash = """
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from drop_in.archive_view import mounted_archive
+is_junction = Path.is_junction
+def crash_at_mount(path):
+    if is_junction(path):
+        os._exit(73)
+    return False
+Path.is_junction = crash_at_mount
+with mounted_archive(*map(Path, sys.argv[2:])):
+    sys.exit(1)
+"""
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", crash,
+                                     str(play.WINDOWS), archive, workspace, tools], timeout=75)
+            self.assertEqual(result.returncode, 73)
             for _ in range(2):
                 with play.mounted_archive(archive, workspace, tools) as mounted:
                     play.stage_assets(mounted, app, True, False)
@@ -45,6 +65,35 @@ class LauncherCompatibility(unittest.TestCase):
                         stream.seek(65530)
                         self.assertEqual(stream.read(32), data[65530:65562])
                 self.assertFalse(os.path.lexists(workspace / "archive-view"))
+            play.stage_assets(game, app, False, False)
+            self.assertFalse((app / pak).is_symlink())
+            self.assertTrue((app / pak).samefile(game / pak))
+
+    def test_readonly_asset_replacement_preserves_originals(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            original, replacement, target = root / "old", root / "new", root / "staged"
+            original.write_bytes(b"old")
+            replacement.write_bytes(b"new")
+            for path in (original, replacement):
+                path.chmod(stat.S_IREAD)
+            try:
+                os.link(original, target)
+                self.assertTrue(play.link_asset(replacement, target, allow_symlink=False))
+                self.assertTrue(target.samefile(replacement))
+                play.write_changed(target, b"private")
+                self.assertEqual(target.read_bytes(), b"private")
+                for path, expected in ((original, b"old"), (replacement, b"new")):
+                    self.assertTrue(path.stat().st_file_attributes & stat.FILE_ATTRIBUTE_READONLY)
+                    self.assertEqual(path.read_bytes(), expected)
+                probe = root / "probe"
+                os.link(original, probe)
+                play.update_entry(probe)
+                self.assertFalse(probe.exists())
+                self.assertTrue(original.stat().st_file_attributes & stat.FILE_ATTRIBUTE_READONLY)
+            finally:
+                for path in (original, replacement):
+                    path.chmod(stat.S_IWRITE)
 
     def test_cooked_dump_without_project_or_command_line(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -71,6 +120,26 @@ class LauncherCompatibility(unittest.TestCase):
             self.assertEqual(cmd.count("-ResX="), 1)
             self.assertIn("-ResX=2560 -ResY=1440", cmd)
             self.assertEqual((game / play.COMMAND_LINE).read_text(), "-ResX=740 -ResY=480 -Sound")
+
+    def test_in_place_resume_and_replaced_input(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            first, second, workspace = root / "first", root / "second", root / "workspace"
+            for path in (first, second, workspace):
+                path.mkdir()
+            (first / "eboot.bin").write_bytes(b"first SELF")
+            (second / "eboot.bin").write_bytes(b"unrelated source")
+            self.assertTrue(play.record_source(first, first, workspace, True, False))
+            stamp = workspace / "prepared.json"
+            stamp.write_text("{}")
+            self.assertTrue(play.record_source(first, first, workspace, False, False))
+            self.assertTrue(stamp.is_file())
+            with self.assertRaisesRegex(ValueError, "different game files"):
+                play.record_source(second, second, workspace, False, False)
+            self.assertTrue(stamp.is_file())
+            (first / "eboot.bin").write_bytes(b"corrected SELF wrapper")
+            self.assertTrue(play.record_source(first, first, workspace, False, True))
+            self.assertFalse(stamp.exists())
 
     def test_equivalent_layout_and_changed_code(self):
         # Only a tiny load segment is needed to cover both initializer VAs.

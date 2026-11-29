@@ -14,6 +14,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import uuid
 
 HERE = Path(__file__).resolve().parent
 WINDOWS = HERE.parent
@@ -154,6 +155,17 @@ def assets(game):
                 if rel != DISPLAY and rel != PROFILE and not filename.lower().endswith(".guest.prx"):
                     yield rel
 
+def asset_is_current(source, target, info, in_place):
+    if target.is_symlink():
+        return target.resolve() == source.resolve()
+    if not target.is_file():
+        return False
+    if os.path.samefile(source, target):
+        return True
+    existing = target.stat()
+    return not in_place and (existing.st_size, existing.st_mtime_ns) == (info.st_size, info.st_mtime_ns)
+
+
 def check_content_space(game, app, workspace, in_place):
     if in_place:
         return  # Original files are linked. Generated images check space as they are written.
@@ -167,9 +179,9 @@ def check_content_space(game, app, workspace, in_place):
             if not stat.S_ISREG(info.st_mode) or info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
                 raise ValueError(f"Expected an original game file at {src}.")
             target = app / rel
-            if target.is_file() and (target.stat().st_size == info.st_size or rel.name == "uecommandline.txt"):
+            if rel == COMMAND_LINE or asset_is_current(src, target, info, in_place):
                 continue
-            if rel.suffix.lower() in LINKABLE_CONTENT and not target.exists():
+            if rel.suffix.lower() in LINKABLE_CONTENT:
                 volume = info.st_dev
                 if volume not in links_per_volume:
                     try:
@@ -179,7 +191,7 @@ def check_content_space(game, app, workspace, in_place):
                             raise
                         links_per_volume[volume] = False
                     else:
-                        probe.unlink()
+                        update_entry(probe)
                         links_per_volume[volume] = True
                 if links_per_volume[volume]:
                     continue
@@ -188,6 +200,45 @@ def check_content_space(game, app, workspace, in_place):
         raise ValueError(f"Preparing the game content here requires {copy_bytes / (1024**3):.1f} GiB "
                          "of free space. Extract the kit on the same NTFS drive as your game files.")
 
+def update_entry(source, destination=None):
+    """Rename or remove one directory entry, including read-only NTFS hardlinks."""
+    try:
+        if destination is None:
+            os.unlink(source)
+        else:
+            os.replace(source, destination)
+        return
+    except PermissionError as error:
+        entry = destination if destination is not None else source
+        if error.winerror != 5 or not os.lstat(entry).st_file_attributes & stat.FILE_ATTRIBUTE_READONLY:
+            raise
+
+    # chmod would also change the player's original if the entry is a hardlink.
+    import _winapi
+    from ctypes import wintypes as wt
+    if destination is None:
+        info_class = 21  # FileDispositionInfoEx
+        info = wt.DWORD(0x01 | 0x02 | 0x10)  # DELETE | POSIX_SEMANTICS | IGNORE_READONLY_ATTRIBUTE
+    else:
+        info_class = 22  # FileRenameInfoEx
+        name = os.path.abspath(destination)
+        length = len(name.encode("utf-16-le"))
+        class RenameInfo(ctypes.Structure):
+            _fields_ = [("flags", wt.DWORD), ("root", wt.HANDLE), ("length", wt.DWORD),
+                        ("name", wt.WCHAR * (length // 2 + 1))]
+        info = RenameInfo(0x01 | 0x02 | 0x40, None, length, name)  # REPLACE | POSIX | IGNORE_READONLY
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    set_info = kernel.SetFileInformationByHandle
+    set_info.argtypes = [wt.HANDLE, ctypes.c_int, ctypes.c_void_p, wt.DWORD]
+    # DELETE access, shared read/write/delete, OPEN_EXISTING, OPEN_REPARSE_POINT.
+    handle = _winapi.CreateFile(os.fspath(source), 0x10000, 7, 0, 3, 0x00200000, 0)
+    try:
+        if not set_info(handle, info_class, ctypes.byref(info), ctypes.sizeof(info)):
+            raise ctypes.WinError(ctypes.get_last_error())
+    finally:
+        _winapi.CloseHandle(handle)
+
+
 def write_changed(target, content):
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.is_symlink() and target.is_file() and target.read_bytes() == content:
@@ -195,32 +246,37 @@ def write_changed(target, content):
     with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
         f.write(content)
     try:
-        os.replace(f.name, target)
+        update_entry(f.name, target)
     finally:
         Path(f.name).unlink(missing_ok=True)
 
 
-def link_asset(source, target):
-    if target.is_file() and os.path.samefile(source, target):
-        return
+def link_asset(source, target, *, allow_symlink):
     def link(path):
         try:
             os.link(source, path)
         except OSError as error:
             if error.winerror not in (1, 5, 17, 50, 1314):
                 raise
+            if not allow_symlink:
+                return False
             try:
                 path.symlink_to(source)
             except OSError as error:
                 raise ValueError(f"Could not link {source}. Cross-volume and archive links require "
                                  "Windows Developer Mode or permission to create symbolic links.") from error
+        return True
     if not os.path.lexists(target):
-        link(target)
-        return
-    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
-        staged = Path(tmp) / "asset"
-        link(staged)
-        os.replace(staged, target)
+        return link(target)
+    staged = target.with_name(f".saros-{uuid.uuid4().hex}.tmp")
+    if not link(staged):
+        return False
+    try:
+        update_entry(staged, target)
+    finally:
+        if os.path.lexists(staged):
+            update_entry(staged)
+    return True
 
 
 def stage_assets(game, app, in_place, low):
@@ -242,28 +298,21 @@ def stage_assets(game, app, in_place, low):
         target.parent.mkdir(parents=True, exist_ok=True)
         if rel == COMMAND_LINE:
             continue
-        if in_place:
-            link_asset(source, target)
+        if asset_is_current(source, target, st, in_place):
             continue
-        if target.is_file() and (os.path.samefile(source, target) or
-                (target.stat().st_size, target.stat().st_mtime_ns) == (st.st_size, st.st_mtime_ns)):
-            continue
-        if rel.suffix.lower() in LINKABLE_CONTENT and not target.exists():
-            try:
-                os.link(source, target)
+        if in_place or rel.suffix.lower() in LINKABLE_CONTENT:
+            if link_asset(source, target, allow_symlink=in_place):
                 continue
-            except OSError as exc:
-                if exc.winerror not in (1, 5, 17, 50, 1314):
-                    raise
         if shutil.disk_usage(target.parent).free < st.st_size:
             raise ValueError(f"Not enough space to copy {rel}. Use an installation folder on the same NTFS drive as your original game files.")
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
             temp = Path(f.name)
         try:
             shutil.copy2(source, temp)
-            os.replace(temp, target)
+            update_entry(temp, target)
         finally:
-            temp.unlink(missing_ok=True)
+            if temp.exists():
+                update_entry(temp)
 
 def prepare_guest(game, play, workspace, low):
     def decode(source, dest):
@@ -332,8 +381,30 @@ def run(args):
             return run_game(args, source, game, workspace, archive or args.in_place)
 
 
-def run_game(args, source, game, workspace, in_place):
+def record_source(source, game, workspace, in_place, check):
     owner = workspace / "source.json"
+    record = read_json(owner) if owner.is_file() else {}
+    previous = record.get("folder")
+    same_source = bool(previous) and Path(previous) == source
+    in_place = in_place or (same_source and record.get("in_place", False))
+    stamp = workspace / "prepared.json"
+    info = (source if source.is_file() else game / "eboot.bin").stat()
+    fingerprint = [info.st_size, info.st_mtime_ns]
+    image_hash = record.get("eboot_sha256")
+    if not same_source or not image_hash or record.get("source_stat") != fingerprint or check:
+        image_hash = digest(game / "eboot.bin")
+        changed = record.get("eboot_sha256") != image_hash
+        if previous and not same_source and changed and stamp.is_file():
+            raise ValueError(f"This installation belongs to different game files: {workspace}")
+        if not same_source or changed or record.get("source_stat", fingerprint) != fingerprint:
+            stamp.unlink(missing_ok=True)
+    updated = {"folder": str(source), "eboot_sha256": image_hash, "source_stat": fingerprint, "in_place": in_place}
+    if record != updated:
+        write_json(owner, updated)
+    return in_place
+
+
+def run_game(args, source, game, workspace, in_place):
     param = read_json(game / "sce_sys/param.json")
     if (param.get("titleId"), param.get("contentVersion")) != (TITLE, VERSION):
         raise ValueError(f"This kit supports Saros {TITLE}, version {VERSION}.")
@@ -356,19 +427,8 @@ def run_game(args, source, game, workspace, in_place):
         raise ValueError("Check display.ini. Use 1440p120 or 720p60, windowed or borderless, and mouse or controller.")
     low = preset == "720p60"
     expected = guest_manifest(low)
-    source_record = read_json(owner) if owner.is_file() else {}
-    previous = source_record.get("folder")
+    in_place = record_source(source, game, workspace, in_place, args.check)
     stamp = workspace / "prepared.json"
-    source_file = source if source.is_file() else game / "eboot.bin"
-    info = source_file.stat()
-    fingerprint = [info.st_size, info.st_mtime_ns]
-    if previous != str(source) or source_record.get("source_stat") != fingerprint or args.check:
-        image_hash = digest(game / "eboot.bin")
-        if previous and source_record.get("eboot_sha256") != image_hash:
-            raise ValueError(f"This installation belongs to different game files: {workspace}")
-        if previous != str(source) or source_record.get("source_stat", fingerprint) != fingerprint:
-            stamp.unlink(missing_ok=True)
-        write_json(owner, {"folder": str(source), "eboot_sha256": image_hash, "source_stat": fingerprint})
     play = workspace / "play"
     receipt = read_json(stamp) if stamp.exists() else {}
     build = digest(manifest)
@@ -416,8 +476,8 @@ def run_game(args, source, game, workspace, in_place):
     print("Starting Saros. First launch may take several minutes to compile shaders.", flush=True)
     print("On the first-run screens, hold Enter or the controller confirm button to continue.", flush=True)
     environment = dict(runtime.get("environment", {}))
-    if aim == "controller":
-        environment.update(ANYPS5_MOUSE_PAD="0", SAROS_MENU_CURSOR="0")
+    mouse_enabled = "1" if aim == "mouse" else "0"
+    environment.update(ANYPS5_MOUSE_PAD=mouse_enabled, SAROS_MENU_CURSOR=mouse_enabled)
     for variable, relative in (("LOCALAPPDATA", "Local"), ("APPDATA", "Roaming"),
                                ("USERPROFILE", "Profile"), ("TEMP", "Temp"), ("TMP", "Temp")):
         folder = workspace / "state" / relative

@@ -41,6 +41,8 @@ def assemble(a):
     for path, expected in ((a.python_zip, PYTHON), (a.pywin32, PYWIN32), (a.repak, REPAK),
                            (a.unwrap, UNWRAP), (a.relinker, manifest["relinker_sha256"])):
         verify(path, expected)
+    if a.xiso:
+        verify(a.xiso, XISO)
     kit = a.output.resolve()
     kit.mkdir(parents=True, exist_ok=False)
     tools = kit / "tools"
@@ -74,7 +76,7 @@ def assemble(a):
     shutil.copyfile(a.unwrap, tools / "unwrap_self.py")
     shutil.copyfile(HERE / "display.ini", kit / "display.ini")
     if a.xiso:
-        with zipfile.ZipFile(verify(a.xiso, XISO)) as archive:
+        with zipfile.ZipFile(a.xiso) as archive:
             (tools / "SimpleXisoDrive.exe").write_bytes(archive.read("SimpleXisoDrive.exe"))
             (licenses / "SimpleXisoDrive.txt").write_bytes(archive.read("LICENSE.txt"))
     shutil.copyfile(HERE / "START.txt", kit / "START.txt")
