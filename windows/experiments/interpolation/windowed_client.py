@@ -7,7 +7,7 @@ import win32api, win32con, win32gui, win32process
 
 WIDTH, HEIGHT = 2560, 1440
 
-def resize(pid, find_windows, timeout=5.0):
+def resize(pid, find_windows, timeout=5.0, *, client_size=(WIDTH, HEIGHT)):
     wins = [(h, title) for h, title, visible in find_windows(pid) if visible and ('saros' in title.lower() or 'ppsa07631' in title.lower())]
     if len(wins) != 1:
         raise RuntimeError(f'expected one visible game window for {pid}, got {len(wins)}')
@@ -29,7 +29,7 @@ def resize(pid, find_windows, timeout=5.0):
         exstyle = win32gui.GetWindowLong(hwnd, win32con.GWL_EXSTYLE) & 0xffffffff
         dpi = user.GetDpiForWindow(hwnd)
         if not dpi: raise ctypes.WinError(ctypes.get_last_error())
-        rect = wintypes.RECT(0, 0, WIDTH, HEIGHT)
+        rect = wintypes.RECT(0, 0, *client_size)
         if not user.AdjustWindowRectExForDpi(ctypes.byref(rect), style, bool(win32gui.GetMenu(hwnd)), exstyle, dpi):
             raise ctypes.WinError(ctypes.get_last_error())
         if win32process.GetWindowThreadProcessId(hwnd)[1] != pid: raise RuntimeError('window owner changed before resize')
@@ -41,7 +41,7 @@ def resize(pid, find_windows, timeout=5.0):
         while True:
             client = win32gui.GetClientRect(hwnd)
             size = [client[2]-client[0], client[3]-client[1]]
-            if size == [WIDTH, HEIGHT]: break
+            if tuple(size) == client_size: break
             if time.monotonic() >= deadline: raise RuntimeError(f'client resize rejected: {size}')
             time.sleep(.05)
         after_mode = _monitor(hwnd)
@@ -67,7 +67,7 @@ def _windows(pid):
     win32gui.EnumWindows(visit, None)
     return windows
 
-def run_windowed(command, installation, env, *, output=None):
+def run_windowed(command, installation, env, *, output=None, size=(WIDTH, HEIGHT)):
     with subprocess.Popen(command, cwd=installation, env=env, stdout=output, stderr=subprocess.STDOUT if output else None) as game:
         deadline = time.monotonic() + 90
         configured = False
@@ -78,9 +78,9 @@ def run_windowed(command, installation, env, *, output=None):
                            if visible and ("saros" in title.lower() or "ppsa07631" in title.lower())]
                 if len(matches) == 1:
                     x, y, right, bottom = win32gui.GetClientRect(matches[0])
-                    if not configured or (right-x, bottom-y) != (WIDTH, HEIGHT):
+                    if not configured or (right-x, bottom-y) != size:
                         try:
-                            resize(game.pid, _windows)
+                            resize(game.pid, _windows, client_size=size)
                         except (OSError, RuntimeError) as error:
                             if game.poll() is None:
                                 print(f"Window resize unavailable: {error}")
@@ -89,5 +89,5 @@ def run_windowed(command, installation, env, *, output=None):
                 next_check = time.monotonic() + 2.0
             time.sleep(0.25)
         if game.poll() is None and not configured:
-            print("The launcher could not verify the 2560 Ã— 1440 window.")
+            print(f"The launcher could not verify the {size[0]} x {size[1]} window.")
         return game.wait()

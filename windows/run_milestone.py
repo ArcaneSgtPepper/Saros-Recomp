@@ -85,11 +85,15 @@ def main():
     return launch(play, args.profile)
 
 
-def launch(play, profile, *, env_overrides=None, display_mode="windowed", output=None):
+def launch(play, profile, *, env_overrides=None, display_mode="windowed", low=False, output=None):
     directory = play / GUEST_CONFIG.lstrip("/")
     original = directory / "gameusersettings.ini"
     groups = GROUPS.copy()
     video = VIDEO.copy()
+    width, height, rate = (1280, 720, 60) if low else (2560, 1440, 120)
+    video.update(ResolutionSizeX=str(width), ResolutionSizeY=str(height),
+                 LastUserConfirmedResolutionSizeX=str(width), LastUserConfirmedResolutionSizeY=str(height),
+                 FrameRateLimit=f"{rate:.6f}")
     if profile:
         for group in ("Shadow", "GlobalIllumination", "Reflection", "Effects"):
             groups[f"sg.{group}Quality"] = "0"
@@ -108,11 +112,15 @@ def launch(play, profile, *, env_overrides=None, display_mode="windowed", output
             env.pop("APS5_SAROS_NATIVE_1440P", None)
     if env_overrides:
         env.update(env_overrides)
+    if low:
+        env.update(APS5_OUTPUT_RESOLUTION=f"{width}x{height}", ANYPS5_VBLANK_HZ=str(rate),
+                   SAROS_EXCLUSIVE_1440P120="0")
+        env.pop("APS5_SAROS_NATIVE_1440P", None)
     with tempfile.NamedTemporaryFile(dir=directory, prefix="saros-gameplay-", suffix=".ini", delete=False) as stream:
         config = Path(stream.name)
     try:
         config.write_text(text, encoding="utf-8")
-        cmd = [play / "Saros.exe", "-NoSplash", "-NoMovie", "-ResX=2560", "-ResY=1440",
+        cmd = [play / "Saros.exe", "-NoSplash", "-NoMovie", f"-ResX={width}", f"-ResY={height}",
                f"-GameUserSettingsINI={GUEST_CONFIG}/{config.name}"]
         if profile:
             cmd.append("-DeviceProfile=" + PROFILES[profile])
@@ -120,7 +128,7 @@ def launch(play, profile, *, env_overrides=None, display_mode="windowed", output
                 return subprocess.run(cmd, cwd=play, env=env, stdout=output,
                                       stderr=subprocess.STDOUT if output else None).returncode
             from experiments.interpolation.windowed_client import run_windowed
-            return run_windowed(cmd, play, env, output=output)
+            return run_windowed(cmd, play, env, output=output, size=(width, height))
         return subprocess.run(cmd, cwd=play, env=env).returncode
     finally:
         config.unlink(missing_ok=True)
