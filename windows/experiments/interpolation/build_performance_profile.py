@@ -8,6 +8,8 @@ import tempfile
 
 ENTRY = "Guest/Config/PS5/PS5DeviceProfiles.ini"
 INPUT = "d1027b46543044b962b5661dfc0c96c5a2c934822cc25adce6678f88bbebed8a"
+LOW_INPUT = "a18ad81d5a27228884b7d08ee4df1bd7501630800600f9db0986be2dcdce9ad1"
+LOW_SELECTABLE = "51a88440e906b92674883e3e219d1502c289fe4c62537d06997bf7a85aa7c13e"
 PAKS = {
     "native-fxaa": "430e671e050ded1f5a6c3f32684f13f7ec3df14a940c9699aef764271c88a59f",
     "interpolation": "a74e247081009eeb51ab97e1af643504d38b53f99597364492c49381c2c8dfa8",
@@ -15,8 +17,8 @@ PAKS = {
     "selectable": "283e8065dd5ac01dc1aaf2efcdc43b0902770204ff14980278dff6b676742af6",
 }
 
-def configure(data, mode):
-    if hashlib.sha256(data).hexdigest() != INPUT:
+def configure(data, mode, low=False):
+    if hashlib.sha256(data).hexdigest() != (LOW_INPUT if low else INPUT):
         raise ValueError("Expected the display profile produced by windows/build_display_profile.py")
     newline = b"\r\n" if b"\r\n" in data else b"\n"
     marker = b"[DeviceProfiles]"
@@ -46,12 +48,15 @@ def configure(data, mode):
     return registered.rstrip(b"\r\n") + newline + newline.join(line.encode() for line in lines) + newline
 
 
-def build(repak, source, destination, mode):
+def build(repak, source, destination, mode, *, low=False):
+    if low and mode != "selectable":
+        raise ValueError("The 720p launcher uses the selectable device profiles")
+    expected = LOW_SELECTABLE if low else PAKS[mode]
     if destination.exists():
-        if hashlib.sha256(destination.read_bytes()).hexdigest() == PAKS[mode]:
+        if hashlib.sha256(destination.read_bytes()).hexdigest() == expected:
             return
         raise FileExistsError(f"Another file occupies {destination}")
-    profile = configure(subprocess.check_output([repak, "get", source, ENTRY]), mode)
+    profile = configure(subprocess.check_output([repak, "get", source, ENTRY]), mode, low)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         root = Path(tmp)
         config = root / "src" / ENTRY
@@ -60,7 +65,7 @@ def build(repak, source, destination, mode):
         pak = root / "profile.pak"
         subprocess.run([repak, "pack", "--version", "V11", "--mount-point", "../../../",
                         "--path-hash-seed", "0", root / "src", pak], check=True)
-        if hashlib.sha256(pak.read_bytes()).hexdigest() != PAKS[mode]:
+        if hashlib.sha256(pak.read_bytes()).hexdigest() != expected:
             raise ValueError("Packed output differs from the measured profile. Check the repak version.")
         if os.name == "nt":
             os.rename(pak, destination)

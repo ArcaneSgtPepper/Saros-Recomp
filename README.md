@@ -1,5 +1,7 @@
 # Saros on Windows
 
+The updated Windows launcher supports a 720p/60 FPS preset, borderless desktop display, game folders on another drive and read-only ZArchive streaming. See the launcher guide for the required archive driver and the settings in `display.ini`. These features are available when building the kit from this source. [Windows launcher guide](windows/drop_in/README.md)
+
 [![Saros prologue gameplay showing the character running in circles while the camera turns](media/prologue.gif)](https://portingpete.github.io/Saros-Recomp/)
 
 [Watch the prologue recording and see the latest movement benchmark](https://portingpete.github.io/Saros-Recomp/).
