@@ -14,13 +14,13 @@ The benchmark runner reads the last published average from GitHub and checks the
 
 1. Extract the entire [Windows release candidate](https://github.com/ArcaneSgtPepper/Saros-Recomp/releases/download/v0.4.0-rc1/Saros-Windows.zip). For the fastest setup, use the same NTFS drive as your game.
 2. Open **Play Saros.exe**. Choose the folder containing `eboot.bin` or select your `.zar` archive. Use your decrypted PPSA07631 version 01.000.000. Dragging game files onto the launcher preselects them.
-3. Choose **Performance**, **Fast**, **Fast · reduced detail**, or **Classic**, then click **Play**. At 720p the launcher selects Classic. Hold **Enter** on the first two welcome screens and use **WASD** to move.
+3. Choose **Performance**, **Fast**, **Fast Â· reduced detail**, or **Classic**, then click **Play**. At 720p the launcher selects Classic. Hold **Enter** on the first two welcome screens and use **WASD** to move.
 
-The kit builds 41 Windows images from your game files. Saves live under `play/_sd` in the selected installation. To resume a prior drop-in installation, choose its folder containing `source.json` under **Installation and saves**. [Archive requirements](windows/drop_in/README.md) · [Previous stable download](https://github.com/portingpete/Saros-Recomp/releases/tag/v0.3.0-windows-drop-in)
+The kit builds 41 Windows images from your game files. Saves live under `play/_sd` in the selected installation. To resume a prior drop-in installation, choose its folder containing `source.json` under **Installation and saves**. [Archive requirements](windows/drop_in/README.md) Â· [Previous stable download](https://github.com/portingpete/Saros-Recomp/releases/tag/v0.3.0-windows-drop-in)
 
 ## Native 1440p benchmarks
 
-The November 30 development renderer recorded median tight and wide route rates of **89.74 / 82.99 FPS** in Performance, **99.05 / 88.56 FPS** in Fast, and **107.46 / 99.95 FPS** with reduced detail. Twelve of 15 launches qualified at native 1440p with frame generation off. The portable renderer is a separate build. [Per-run results and build instructions](windows/experiments/renderer-nov30/README.md)
+On November 30, the development renderer averaged **103.5 FPS** across both moving routes in Fast with reduced detail (4 of 5 qualifying launches), **93.5 FPS** in Fast (3 of 5), and **86.1 FPS** in Performance (5 of 5). Each average divides completed native frames by elapsed time across all qualifying route windows at 1440p with frame generation off. The portable renderer is a separate build. [Per-run results and build instructions](windows/experiments/renderer-nov30/README.md)
 
 On November 27, the experimental x28 renderer averaged **63.21 completed flips per second** across three pairs of moving prologue routes, compared with **53.54** for the interleaved control. The wide route averaged **57.27 FPS** on x28. Both configurations skipped some compute dispatches, so image equivalence remains unverified. [November 27 results and renderer source](windows/experiments/renderer-nov27/README.md)
 
