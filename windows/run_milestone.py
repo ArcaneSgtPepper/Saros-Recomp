@@ -85,7 +85,8 @@ def main():
     return launch(play, args.profile)
 
 
-def launch(play, profile, *, env_overrides=None, display_mode="windowed", low=False, output=None):
+def launch(play, profile, *, env_overrides=None, display_mode="windowed", low=False, output=None,
+           disable_native_1440p=False, group_overrides=None):
     directory = play / GUEST_CONFIG.lstrip("/")
     original = directory / "gameusersettings.ini"
     groups = GROUPS.copy()
@@ -98,6 +99,8 @@ def launch(play, profile, *, env_overrides=None, display_mode="windowed", low=Fa
         for group in ("Shadow", "GlobalIllumination", "Reflection", "Effects"):
             groups[f"sg.{group}Quality"] = "0"
         video["bUseVSync"] = "False"
+    if group_overrides:
+        groups.update(group_overrides)
     text = settings(original.read_text(encoding="utf-8-sig") if original.exists() else "", groups, video)
     directory.mkdir(parents=True, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("ANYPS5_", "APS5_", "KYTY_", "SAROS_"))}
@@ -115,6 +118,7 @@ def launch(play, profile, *, env_overrides=None, display_mode="windowed", low=Fa
     if low:
         env.update(APS5_OUTPUT_RESOLUTION=f"{width}x{height}", ANYPS5_VBLANK_HZ=str(rate),
                    SAROS_EXCLUSIVE_1440P120="0")
+    if low or disable_native_1440p:
         env.pop("APS5_SAROS_NATIVE_1440P", None)
     with tempfile.NamedTemporaryFile(dir=directory, prefix="saros-gameplay-", suffix=".ini", delete=False) as stream:
         config = Path(stream.name)

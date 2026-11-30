@@ -1,0 +1,828 @@
+{
+  "renderer_sha256": "7ff0613fdb56f2362a40bd4b8ed42649460d014358fc2cde43b7346ff0236368",
+  "cpu": "Intel Core i9-14900K",
+  "gpu": "NVIDIA GeForce RTX 5080",
+  "driver": "617.14",
+  "runs": [
+    {
+      "round": 1,
+      "profile": "performance",
+      "run": "full1440-public-b1zzycu7",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2675,
+          "seconds": 30.006373,
+          "completed_flip_fps": 89.1477,
+          "p95_ms": 16.689,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1686.221,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2490,
+          "seconds": 30.004285,
+          "completed_flip_fps": 82.9881,
+          "p95_ms": 17.506,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 3246.893,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 1,
+      "profile": "fast",
+      "run": "full1440-publicfast-srpp2_in",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2981,
+          "seconds": 30.00516,
+          "completed_flip_fps": 99.3496,
+          "p95_ms": 14.531,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 2011.581,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2661,
+          "seconds": 30.007328,
+          "completed_flip_fps": 88.6783,
+          "p95_ms": 16.029,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4192.089,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 1,
+      "profile": "reduced-detail",
+      "run": "full1440-publicreduced-hwjwb9lh",
+      "accepted": false,
+      "reason": "Guest crash during the wide route"
+    },
+    {
+      "round": 2,
+      "profile": "performance",
+      "run": "full1440-public-8aswilhy",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2614,
+          "seconds": 30.003731,
+          "completed_flip_fps": 87.1225,
+          "p95_ms": 15.44,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1383.529,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2398,
+          "seconds": 30.00933,
+          "completed_flip_fps": 79.9085,
+          "p95_ms": 16.331,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4323.901,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 2,
+      "profile": "fast",
+      "run": "full1440-publicfast-r484v8bu",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2972,
+          "seconds": 30.005251,
+          "completed_flip_fps": 99.0493,
+          "p95_ms": 13.959,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1727.008,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2657,
+          "seconds": 30.000796,
+          "completed_flip_fps": 88.5643,
+          "p95_ms": 15.46,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4231.493,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 2,
+      "profile": "reduced-detail",
+      "run": "full1440-publicreduced-fcf6rbbo",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 3280,
+          "seconds": 30.00079,
+          "completed_flip_fps": 109.3305,
+          "p95_ms": 11.993,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1431.391,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 3062,
+          "seconds": 30.006639,
+          "completed_flip_fps": 102.0441,
+          "p95_ms": 12.751,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4320.861,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 3,
+      "profile": "performance",
+      "run": "full1440-public-4ajryudw",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2766,
+          "seconds": 30.002401,
+          "completed_flip_fps": 92.1926,
+          "p95_ms": 16.17,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1862.189,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2497,
+          "seconds": 30.013199,
+          "completed_flip_fps": 83.1967,
+          "p95_ms": 17.454,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4047.075,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 3,
+      "profile": "fast",
+      "run": "full1440-publicfast-sgalbaya",
+      "exit": 0,
+      "telemetry_drops": 1,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2911,
+          "seconds": 30.000373,
+          "completed_flip_fps": 97.0321,
+          "p95_ms": 13.235,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1427.769,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2581,
+          "seconds": 30.010284,
+          "completed_flip_fps": 86.0039,
+          "p95_ms": 15.095,
+          "bracketed_consecutive_sequence": false,
+          "minimum_travel_world_units": 4394.441,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": false
+    },
+    {
+      "round": 3,
+      "profile": "reduced-detail",
+      "run": "full1440-publicreduced-4nmj_n_v",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 3151,
+          "seconds": 30.006217,
+          "completed_flip_fps": 105.0116,
+          "p95_ms": 12.611,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1721.976,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2903,
+          "seconds": 30.006646,
+          "completed_flip_fps": 96.7452,
+          "p95_ms": 13.812,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4326.122,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 1,
+      "profile": "performance",
+      "run": "full1440-public-alldw8b7",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2739,
+          "seconds": 30.005274,
+          "completed_flip_fps": 91.284,
+          "p95_ms": 15.414,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1266.884,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2460,
+          "seconds": 30.001964,
+          "completed_flip_fps": 81.9946,
+          "p95_ms": 17.583,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4499.641,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 1,
+      "profile": "fast",
+      "run": "full1440-publicfast-nujok4be",
+      "accepted": false,
+      "reason": "Stopped completing frames during the tight route"
+    },
+    {
+      "round": 1,
+      "profile": "reduced-detail",
+      "run": "full1440-publicreduced-6u4c_f9b",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 3263,
+          "seconds": 30.005802,
+          "completed_flip_fps": 108.7456,
+          "p95_ms": 12.416,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 2098.897,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 3038,
+          "seconds": 30.00461,
+          "completed_flip_fps": 101.2511,
+          "p95_ms": 12.853,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 3000.084,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 2,
+      "profile": "performance",
+      "run": "full1440-public-v9_y22l7",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2693,
+          "seconds": 30.007693,
+          "completed_flip_fps": 89.7437,
+          "p95_ms": 15.668,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 2226.624,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2492,
+          "seconds": 30.003019,
+          "completed_flip_fps": 83.0583,
+          "p95_ms": 16.16,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 3299.914,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 2,
+      "profile": "fast",
+      "run": "full1440-publicfast-qiik9g61",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 2946,
+          "seconds": 30.008433,
+          "completed_flip_fps": 98.1724,
+          "p95_ms": 14.276,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1242.261,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2621,
+          "seconds": 30.002016,
+          "completed_flip_fps": 87.3608,
+          "p95_ms": 16.032,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4472.844,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    },
+    {
+      "round": 2,
+      "profile": "reduced-detail",
+      "run": "full1440-publicreduced-x7qxmsr_",
+      "exit": 0,
+      "telemetry_drops": 0,
+      "routes": {
+        "seed_circle": {
+          "observed_completions": 3186,
+          "seconds": 30.005465,
+          "completed_flip_fps": 106.1807,
+          "p95_ms": 12.696,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 1354.842,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        },
+        "circle_camera": {
+          "observed_completions": 2961,
+          "seconds": 30.01342,
+          "completed_flip_fps": 98.6559,
+          "p95_ms": 13.579,
+          "bracketed_consecutive_sequence": true,
+          "minimum_travel_world_units": 4424.696,
+          "client": [
+            2560,
+            1440
+          ],
+          "frame_generation": [
+            0,
+            0
+          ],
+          "scale_limits": {
+            "r.DynamicRes.MinScreenPercentage": [
+              100.0,
+              100.0
+            ],
+            "r.DynamicRes.MaxScreenPercentage": [
+              100.0,
+              100.0
+            ]
+          }
+        }
+      },
+      "accepted": true
+    }
+  ]
+}

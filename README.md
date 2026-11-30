@@ -1,6 +1,6 @@
 # Saros on Windows
 
-The updated Windows launcher supports a 720p/60 FPS preset, borderless desktop display, game folders on another drive and read-only ZArchive streaming. See the launcher guide for the required archive driver and the settings in `display.ini`. These features are available when building the kit from this source. [Windows launcher guide](windows/drop_in/README.md)
+Open **Play Saros.exe** to choose the game folder or archive, gameplay profile, resolution, display mode and controls. The same window prepares the installation, verifies files and resumes play. [Windows launcher guide](windows/drop_in/README.md)
 
 [![Saros prologue gameplay showing the character running in circles while the camera turns](media/prologue.gif)](https://portingpete.github.io/Saros-Recomp/)
 
@@ -12,21 +12,19 @@ The benchmark runner reads the last published average from GitHub and checks the
 
 ## Play on Windows
 
-**[Download Saros for Windows (74 MB)](https://github.com/portingpete/Saros-Recomp/releases/download/v0.2.0-windows-drop-in/Saros-Windows-Drop-In.zip)**
+1. Extract the entire [Windows release candidate](https://github.com/ArcaneSgtPepper/Saros-Recomp/releases/download/v0.4.0-rc1/Saros-Windows.zip). For the fastest setup, use the same NTFS drive as your game.
+2. Open **Play Saros.exe**. Choose the folder containing `eboot.bin` or select your `.zar` archive. Use your decrypted PPSA07631 version 01.000.000. Dragging game files onto the launcher preselects them.
+3. Choose **Performance**, **Fast**, **Fast � reduced detail**, or **Classic**, then click **Play**. At 720p the launcher selects Classic. Hold **Enter** on the first two welcome screens and use **WASD** to move.
 
-1. Extract the ZIP. For best disk use, put it on the same NTFS drive as your game.
-2. Drag your own Saros folder onto **Play Saros.exe**. You can also double-click the launcher and select the folder containing `eboot.bin`. Use the extracted, decrypted PPSA07631 version 01.000.000.
-3. On the first two screens, hold **Enter** for about three seconds. Use **WASD** to move. Open **Play Saros.exe** again to resume.
-
-The kit includes the host, renderer and tools. It builds 41 Windows images locally, prepares native 2560 × 1440 output, and keeps your saves under `Saros Windows/play/_sd` inside the kit. First launch and entering new areas can pause while shaders compile.
-
-Terra tested the exact download with an empty save and empty game shader cache on Windows with an RTX 5080. The test reached the Movement & Camera tutorial, verified forward movement, camera rotation and strafing, and closed normally. A second launch reopened the same save with a double-click, reused all 41 generated images and verified movement again. This release has been verified through the opening prologue. [Gameplay capture](media/drop-in-prologue.jpg) · [Fresh-install and resume evidence](windows/drop_in/release-acceptance.json) · [Source downloads and checksums](https://github.com/portingpete/Saros-Recomp/releases/tag/v0.2.0-windows-drop-in) · [Launcher CLI](windows/drop_in/README.md)
+The kit builds 41 Windows images from your game files. Saves live under `play/_sd` in the selected installation. To resume a prior drop-in installation, choose its folder containing `source.json` under **Installation and saves**. [Archive requirements](windows/drop_in/README.md) � [Previous stable download](https://github.com/portingpete/Saros-Recomp/releases/tag/v0.3.0-windows-drop-in)
 
 ## Native 1440p benchmarks
 
+The November 30 development renderer recorded median tight and wide route rates of **89.74 / 82.99 FPS** in Performance, **99.05 / 88.56 FPS** in Fast, and **107.46 / 99.95 FPS** with reduced detail. Twelve of 15 launches qualified at native 1440p with frame generation off. The portable renderer is a separate build. [Per-run results and build instructions](windows/experiments/renderer-nov30/README.md)
+
 On November 27, the experimental x28 renderer averaged **63.21 completed flips per second** across three pairs of moving prologue routes, compared with **53.54** for the interleaved control. The wide route averaged **57.27 FPS** on x28. Both configurations skipped some compute dispatches, so image equivalence remains unverified. [November 27 results and renderer source](windows/experiments/renderer-nov27/README.md)
 
-The drop-in release averaged **33.57 in-game FPS** on the route-warmed run. The tight route reached **40.98 FPS** and the wide route **26.16 FPS**. The first pass with only the prologue cache averaged **26.23 FPS**. The wide runs followed different paths, and eight compute pipeline stalls of at least 100 ms overlapped 7.43 seconds of the warm wide run. [Release timings](windows/drop_in/release-benchmark.json) · [Six gameplay frames](media/drop-in-routes.jpg)
+The v0.2.0 drop-in release averaged **33.57 in-game FPS** on the route-warmed run. The tight route reached **40.98 FPS** and the wide route **26.16 FPS**. The first pass with only the prologue cache averaged **26.23 FPS**. The wide runs followed different paths, and eight compute pipeline stalls of at least 100 ms overlapped 7.43 seconds of the warm wide run. [Release timings](windows/drop_in/release-benchmark.json) · [Six gameplay frames](media/drop-in-routes.jpg)
 
 The earlier benchmark renderer averaged **41.02 FPS**, then **38.51 FPS** on a repeat. Its independently built counterpart averaged **39.76 FPS** with a warm cache. Those results cover two moving prologue routes at 100% internal scale, with FXAA enabled and frame generation disabled. The drop-in release uses a different renderer. [Route timings and renderer hashes](windows/experiments/native-uploads/measurements.json) · [Original v0.1.0 source kit](https://github.com/portingpete/Saros-Recomp/releases/tag/v0.1.0-native-1440p)
 
