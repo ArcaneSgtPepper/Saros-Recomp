@@ -1,8 +1,8 @@
 Saros for Windows x64
 
-Extract the entire ZIP. Drag your Saros game folder, eboot.bin or .zar onto Play Saros.exe.
-You can also open Play Saros.exe and choose the folder, or place the folder
-inside Game Files and double-click Play Saros.exe.
+Extract the entire ZIP and open Play Saros.exe. Choose your game folder or archive,
+select your settings and click Play. Dragging a folder, eboot.bin or .zar onto the
+launcher preselects it. Use Prepare files or Verify / repair for setup.
 
 Use your extracted, decrypted PPSA07631 version 01.000.000 game files.
 Choose the folder containing eboot.bin and sce_sys. Keep it in place.
@@ -18,9 +18,10 @@ The helper's source and releases are at github.com/purelogiccode/SimpleXisoDrive
 Use an NTFS workspace and enable Windows Developer Mode for cross-drive links.
 Keep the archive at the same path between launches.
 
-Edit display.ini next to Play Saros.exe. Set preset to 720p60 for 1280 x 720
-and a 60 FPS cap. Set mode to borderless to fill the current desktop.
-Set aim to controller to give a DualSense or another gamepad both sticks.
+At 1440p, Performance uses native FXAA. Fast keeps the same detail settings and
+skips redundant target refreshes. Fast with reduced detail lowers geometry and
+scene detail. Classic uses the earlier renderer at either resolution. Select 720p
+for a 60 FPS cap, borderless to fill the desktop, or Controller for both gamepad sticks.
 
 On the first two screens, hold Enter, Space, or controller Cross for about
 three seconds. In the Movement & Camera tutorial, use WASD to walk and the
@@ -28,5 +29,8 @@ mouse or right stick to look around. Open Play Saros.exe again to resume.
 Your saves are in the prepared installation under play\_sd.
 If the game closes unexpectedly, see last-game.log in that installation.
 
-For other launchers, use --game PATH, --build-dir PATH, --fullscreen or
+For command-line use, pass --game PATH, --build-dir PATH, --fullscreen or
 --windowed, --prepare-only, or --check. Run Play Saros.exe --help for details.
+
+Source and build instructions for this version:
+github.com/ArcaneSgtPepper/Saros-Recomp/tree/v0.4.0-rc1/windows/experiments/renderer-nov30

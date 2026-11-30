@@ -17,6 +17,35 @@ PAKS = {
     "selectable": "283e8065dd5ac01dc1aaf2efcdc43b0902770204ff14980278dff6b676742af6",
 }
 
+NATIVE_PAKS = {
+    "performance": "deaafc1b0ba811f5c51f753b76204fcfc2a2dc50f2dd8b069b13898dfe39663d",
+    "reduced-detail": "9cce7becdc6b0171eb50dfc7b041b4e664e426325c70e7ad0400e490a0a27683",
+}
+REDUCED_GROUPS = {
+    "sg.ViewDistanceQuality": "0", "sg.PostProcessQuality": "0", "sg.ShadingQuality": "0",
+    "sg.FoliageQuality": "1", "sg.LandscapeQuality": "1",
+}
+
+
+def native_profile(data, reduced):
+    start = data.index(b"[SarosNativeFXAA DeviceProfile]")
+    end = data.index(b"\n[", start)
+    edge = 32 if reduced else 4
+    additions = (f"\n+CVars=r.Nanite.MaxPixelsPerEdge={edge}\n"
+                 "\n+CVars=r.DynamicRes.OperationMode=2\n"
+                 "+CVars=r.DynamicRes.MinScreenPercentage=100\n"
+                 "+CVars=r.DynamicRes.MaxScreenPercentage=100\n"
+                 "+CVars=r.ScreenPercentage=100\n"
+                 "\n+CVars=r.RayTracing=0\n"
+                 "\n+CVars=Hmq.VolFog.DownsampleShift=2\n"
+                 "\n+CVars=Hmq.Reflections.Trace.Ssr.SampleCount=8\n"
+                 "\n+CVars=r.VolumetricFog.GridPixelSize=32\n").encode("ascii")
+    if reduced:
+        for key, value in REDUCED_GROUPS.items():
+            additions += f"\n+CVars={key}={value}\n".encode("ascii")
+    return data[:end] + additions + data[end:]
+
+
 def configure(data, mode, low=False):
     if hashlib.sha256(data).hexdigest() != (LOW_INPUT if low else INPUT):
         raise ValueError("Expected the display profile produced by windows/build_display_profile.py")
@@ -51,12 +80,16 @@ def configure(data, mode, low=False):
 def build(repak, source, destination, mode, *, low=False):
     if low and mode != "selectable":
         raise ValueError("The 720p launcher uses the selectable device profiles")
-    expected = LOW_SELECTABLE if low else PAKS[mode]
+    expected = LOW_SELECTABLE if low else (PAKS | NATIVE_PAKS)[mode]
     if destination.exists():
         if hashlib.sha256(destination.read_bytes()).hexdigest() == expected:
             return
         raise FileExistsError(f"Another file occupies {destination}")
-    profile = configure(subprocess.check_output([repak, "get", source, ENTRY]), mode, low)
+    data = subprocess.check_output([repak, "get", source, ENTRY])
+    if mode in NATIVE_PAKS:
+        profile = native_profile(configure(data, "selectable"), mode == "reduced-detail")
+    else:
+        profile = configure(data, mode, low)
     with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
         root = Path(tmp)
         config = root / "src" / ENTRY
@@ -77,7 +110,7 @@ if __name__ == "__main__":
     parser.add_argument("--repak", type=Path, required=True)
     parser.add_argument("--display-profile", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=PAKS, required=True)
+    parser.add_argument("--mode", choices=PAKS | NATIVE_PAKS, required=True)
     args = parser.parse_args()
     build(args.repak.resolve(strict=True), args.display_profile.resolve(strict=True), args.output.resolve(), args.mode)
     print(f"Verified {args.mode} profile at {args.output}")

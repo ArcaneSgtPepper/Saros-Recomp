@@ -15,9 +15,15 @@ LOW_EXE = "87b865670071270b131b9521eb1424f2519f7f64cdf411dd816d7e265a6652a3"
 REFERENCE_SEGMENTS = "f1c6737687d32e342c35cbdb6162afeec3ae6893845f9435fb241938dfafa006"
 
 
-def guest_manifest(low=False):
+FRAMED_EXE = "6a87f5e2031b16683217cf7eb8d1fc3a659385f884de096373f29b02a393cffa"
+FRAMED_LOW_EXE = "b9de51eb68ef5909e15c1e9a1a37b9128299bcac22adef2787b72c16037487ac"
+
+
+def guest_manifest(low=False, updated_framing=False):
     expected = json.loads(Path(__file__).with_name("guest-files.json").read_text(encoding="utf-8"))
-    if low:
+    if updated_framing:
+        expected["Saros.exe"] = FRAMED_LOW_EXE if low else FRAMED_EXE
+    elif low:
         expected["Saros.exe"] = LOW_EXE
     return expected
 
@@ -81,6 +87,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--relinker", type=Path, required=True, help="Path to the Windows AnyPS5 relinker.exe")
     parser.add_argument("--elf", type=Path, required=True, help="Decoded ELF for PPSA07631, version 01.000.000")
+    parser.add_argument("--updated-framing", action="store_true", help="Verify output of the late-frame-pointer relinker")
     parser.add_argument("--720p", dest="low", action="store_true", help="Build the 1280 by 720 title")
     parser.add_argument("--modules", type=Path, required=True, help="Directory containing decoded prx/ and sce_module/")
     parser.add_argument("--output", type=Path, required=True, help="New directory for the verified Windows guest images")
@@ -92,7 +99,7 @@ def main():
     for name in ("prx", "sce_module"):
         if not (modules / name).is_dir():
             parser.error(f"Missing module directory {modules / name}")
-    expected = guest_manifest(args.low)
+    expected = guest_manifest(args.low, args.updated_framing)
     with tempfile.TemporaryDirectory(dir=dest.parent, prefix="saros-build-") as temporary:
         work = Path(temporary)
         title = work / "Saros.elf"

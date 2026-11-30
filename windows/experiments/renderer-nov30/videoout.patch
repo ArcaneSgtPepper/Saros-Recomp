@@ -1,0 +1,38 @@
+--- a/src/core/libs/prx/libSceVideoOut/src/VerifiedGuestSignatures.hpp
++++ b/src/core/libs/prx/libSceVideoOut/src/VerifiedGuestSignatures.hpp
+@@ -11,6 +11,9 @@
+ inline constexpr std::uint32_t signatureFileOffsets[] = {0x20beee6, 0x20bef07, 0x1f0fad0, 0x1f08ac0, 0x222bef9, 0x222bf00, 0x1eeaedd, 0x1ee7baf, 0x1eeaef4, 0x1ee7bb6};
+ inline constexpr std::array<unsigned char, 32> verifiedGuestSha256 = {0x6b, 0xd1, 0xce, 0x70, 0xde, 0xa7, 0x6, 0xe6, 0x6, 0xaa, 0x49, 0x13, 0x31, 0x66, 0xcd, 0x52, 0x3e, 0x63, 0x17, 0xd5, 0x59, 0xe7, 0x1d, 0xbf, 0xa3, 0xd9, 0xe0, 0x11, 0x73, 0x3, 0xf0, 0xb4};
+ 
++// November 30, 2026. The corrected 1440p executable uses the same ten signature offsets.
++inline constexpr std::array<unsigned char, 32> framedGuestSha256 = {0x6a, 0x87, 0xf5, 0xe2, 0x3, 0x1b, 0x16, 0x68, 0x32, 0x17, 0xcf, 0x7e, 0xb8, 0xd1, 0xfc, 0x3a, 0x65, 0x93, 0x85, 0xf8, 0x84, 0xde, 0x9, 0x63, 0x73, 0xf2, 0x9b, 0x2, 0xa3, 0x93, 0xcf, 0xfa};
++
+ struct ExecutableSignatures {
+     std::array<Signature, std::size(signatureFileOffsets)> words{};
+     bool valid{};
+@@ -23,10 +26,11 @@
+     HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE,
+                               nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+     if (file == INVALID_HANDLE_VALUE) return result;
+-    constexpr DWORD verifiedLength = 201392128;
++    constexpr DWORD originalLength = 201392128;
++    constexpr DWORD framedLength = 201440256;
+     LARGE_INTEGER size{};
+     HANDLE mapping = nullptr;
+-    if (GetFileSizeEx(file, &size) && size.QuadPart == verifiedLength)
++    if (GetFileSizeEx(file, &size) && (size.QuadPart == originalLength || size.QuadPart == framedLength))
+         mapping = CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
+     CloseHandle(file);
+     if (!mapping) return result;
+@@ -38,9 +42,9 @@
+         DWORD length = static_cast<DWORD>(digest.size());
+         if (CryptAcquireContextW(&provider, nullptr, nullptr, PROV_RSA_AES, CRYPT_VERIFYCONTEXT) &&
+             CryptCreateHash(provider, CALG_SHA_256, 0, 0, &hash) &&
+-            CryptHashData(hash, image, verifiedLength, 0) &&
++            CryptHashData(hash, image, static_cast<DWORD>(size.QuadPart), 0) &&
+             CryptGetHashParam(hash, HP_HASHVAL, digest.data(), &length, 0) &&
+-            length == digest.size() && digest == verifiedGuestSha256) {
++            length == digest.size() && (digest == verifiedGuestSha256 || digest == framedGuestSha256)) {
+             for (std::size_t i = 0; i < result.words.size(); ++i)
+                 std::memcpy(result.words[i].data(), image + signatureFileOffsets[i], result.words[i].size());
+             result.valid = true;

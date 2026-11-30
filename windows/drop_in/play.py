@@ -4,6 +4,7 @@ import configparser
 import contextlib
 import ctypes
 import hashlib
+import io
 import json
 import msvcrt
 import os
@@ -54,7 +55,7 @@ def write_json(path, obj):
     finally:
         staging.unlink(missing_ok=True)
 
-def browse():
+def browse(owner=None, title="Select your Saros folder containing eboot.bin"):
     from ctypes import wintypes as wt
     class BrowseInfo(ctypes.Structure):
         _fields_ = [("owner", wt.HWND), ("root", ctypes.c_void_p), ("display", wt.LPWSTR),
@@ -68,8 +69,8 @@ def browse():
     ole.CoTaskMemFree.argtypes = [ctypes.c_void_p]
     result = ole.CoInitializeEx(None, 2)
     display = ctypes.create_unicode_buffer(260)
-    info = BrowseInfo(None, None, ctypes.cast(display, wt.LPWSTR),
-                      "Select your Saros folder containing eboot.bin", 0x41, None, 0, 0)
+    info = BrowseInfo(owner, None, ctypes.cast(display, wt.LPWSTR),
+                      title, 0x41, None, 0, 0)
     item = None
     try:
         item = shell.SHBrowseForFolderW(ctypes.byref(info))
@@ -85,7 +86,7 @@ def browse():
         if result in (0, 1):
             ole.CoUninitialize()
 
-def discover(selected):
+def discover(selected, *, prompt=True):
     def find(folder):
         if folder.suffix.lower() == ".zar" and folder.is_file():
             return folder.resolve()
@@ -114,6 +115,8 @@ def discover(selected):
                 return match
         except (OSError, ValueError, KeyError):
             pass
+    if not prompt:
+        return None
     folder = browse()
     return discover(folder) if folder else None
 
@@ -314,7 +317,7 @@ def stage_assets(game, app, in_place, low):
             if temp.exists():
                 update_entry(temp)
 
-def prepare_guest(game, play, workspace, low):
+def prepare_guest(game, play, workspace, low, updated_framing):
     def decode(source, dest):
         with source.open("rb") as f:
             plain = f.read(4) == b"\x7fELF"
@@ -333,7 +336,8 @@ def prepare_guest(game, play, workspace, low):
         images = work / "images"
         subprocess.run([sys.executable, "-I", "-B", WINDOWS / "recompile_guest.py",
                         "--relinker", TOOLS / "relinker.exe", "--elf", elf, "--modules", work,
-                        "--output", images, *(["--720p"] if low else [])], check=True)
+                        "--output", images, *(["--720p"] if low else []),
+                        *(["--updated-framing"] if updated_framing else [])], check=True)
         if not play.exists():
             images.rename(play)
         else:
@@ -342,13 +346,15 @@ def prepare_guest(game, play, workspace, low):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 os.replace(images / name, dst)
 
-def install_host(play, expected):
+def install_host(play, expected, performance_renderer=False):
     dst = play / "libs"
     dst.mkdir(exist_ok=True)
     for name, sha in expected.items():
         if Path(name).name != name or Path(name).suffix.lower() not in {".prx", ".dll"}:
             raise ValueError("The runtime manifest contains an invalid filename.")
         src = KIT / "runtime/libs" / name
+        if performance_renderer and name == "kyty_gpu.prx":
+            src = KIT / "runtime/performance" / name
         target = dst / name
         if target.is_file() and target.stat().st_size == src.stat().st_size and digest(target) == sha:
             continue
@@ -404,6 +410,20 @@ def record_source(source, game, workspace, in_place, check):
     return in_place
 
 
+PROFILES = ("auto", "classic", "performance", "fast", "reduced-detail")
+
+
+def resolve_profile(requested, low, runtime):
+    available = bool(runtime.get("performance_renderer_sha256"))
+    if requested == "auto":
+        return "performance" if available and not low else "classic"
+    if requested not in PROFILES:
+        raise ValueError(f"Unknown gameplay profile {requested!r}. Choose from {', '.join(PROFILES)}.")
+    if requested != "classic" and (low or not available):
+        raise ValueError("Performance profiles require the updated Windows kit and the 1440p120 preset.")
+    return requested
+
+
 def run_game(args, source, game, workspace, in_place):
     param = read_json(game / "sce_sys/param.json")
     if (param.get("titleId"), param.get("contentVersion")) != (TITLE, VERSION):
@@ -426,7 +446,14 @@ def run_game(args, source, game, workspace, in_place):
     if preset not in ("1440p120", "720p60") or mode not in ("windowed", "borderless") or aim not in ("mouse", "controller"):
         raise ValueError("Check display.ini. Use 1440p120 or 720p60, windowed or borderless, and mouse or controller.")
     low = preset == "720p60"
-    expected = guest_manifest(low)
+    profile = resolve_profile(args.profile or config.get("display", "profile", fallback="auto"), low, runtime)
+    optimized = profile != "classic"
+    overlay = "reduced-detail" if profile == "reduced-detail" else "performance" if optimized else "selectable"
+    host_files = runtime["files"].copy()
+    if optimized:
+        host_files["kyty_gpu.prx"] = runtime["performance_renderer_sha256"]
+    updated_framing = runtime.get("guest_framing") == "late-frame-pointer"
+    expected = guest_manifest(low, updated_framing)
     in_place = record_source(source, game, workspace, in_place, args.check)
     stamp = workspace / "prepared.json"
     play = workspace / "play"
@@ -435,6 +462,7 @@ def run_game(args, source, game, workspace, in_place):
     files = [play / name for name in expected]
     regenerate = not all(f.is_file() for f in files) or receipt.get("guest_manifest") != digest(WINDOWS / "guest-files.json")
     regenerate = regenerate or receipt.get("preset", "1440p120") != preset
+    regenerate = regenerate or receipt.get("guest_framing") != runtime.get("guest_framing")
     if args.check and not regenerate:
         regenerate = any(digest(play / name) != sha for name, sha in expected.items())
     if not stamp.is_file() or args.check:
@@ -442,26 +470,29 @@ def run_game(args, source, game, workspace, in_place):
     if regenerate:
         print("Preparing the Windows game files. This runs once.", flush=True)
         stamp.unlink(missing_ok=True)
-        prepare_guest(game, play, workspace, low)
+        prepare_guest(game, play, workspace, low, updated_framing)
     paks = play / "app0" / PAKS
     paks.mkdir(parents=True, exist_ok=True)
     stage_assets(game, play / "app0", in_place, low)
     complete = (not regenerate and receipt.get("runtime") == build and
+                receipt.get("overlay", "selectable") == overlay and
                 all((play / "libs" / name).is_file() for name in runtime["files"]) and
                 all((play / "app0" / rel).is_file() for rel in (DISPLAY, PROFILE, PAKS / "global.utoc")))
     if not complete or args.check:
-        print(f"Preparing the game content and {preset} display profile.", flush=True)
+        stamp.unlink(missing_ok=True)
+        print(f"Preparing the {profile} gameplay profile at {preset}.", flush=True)
         repak = TOOLS / "repak.exe"
         with tempfile.TemporaryDirectory(dir=paks) as folder:
             display = Path(folder) / DISPLAY.name
             performance = Path(folder) / PROFILE.name
             build_display_profile.build(repak, game / PAKS / "pakchunk0-ps5.pak", display, allow_equivalent=True, low=low)
-            build_performance_profile.build(repak, display, performance, "selectable", low=low)
+            build_performance_profile.build(repak, display, performance, overlay, low=low)
             os.replace(display, play / "app0" / DISPLAY)
             os.replace(performance, play / "app0" / PROFILE)
         print("Verifying the bundled Windows runtime.", flush=True)
-        install_host(play, runtime["files"])
-        write_json(stamp, {"runtime": build, "preset": preset, "guest_manifest": digest(WINDOWS / "guest-files.json")})
+        install_host(play, host_files, optimized)
+        write_json(stamp, {"runtime": build, "preset": preset, "overlay": overlay,
+                          "guest_framing": runtime.get("guest_framing"), "guest_manifest": digest(WINDOWS / "guest-files.json")})
     controls = play / "anyps5-input.ini"
     if not controls.exists():
         shutil.copyfile(HERE / "controls.ini", controls)
@@ -476,6 +507,11 @@ def run_game(args, source, game, workspace, in_place):
     print("Starting Saros. First launch may take several minutes to compile shaders.", flush=True)
     print("On the first-run screens, hold Enter or the controller confirm button to continue.", flush=True)
     environment = dict(runtime.get("environment", {}))
+    if optimized:
+        environment.update(read_json(HERE / "performance-environment.json"))
+    if profile in ("fast", "reduced-detail"):
+        environment["KYTY_SMART_TARGET_REFRESH"] = "4"
+    groups = build_performance_profile.REDUCED_GROUPS if profile == "reduced-detail" else None
     mouse_enabled = "1" if aim == "mouse" else "0"
     environment.update(ANYPS5_MOUSE_PAD=mouse_enabled, SAROS_MENU_CURSOR=mouse_enabled)
     for variable, relative in (("LOCALAPPDATA", "Local"), ("APPDATA", "Roaming"),
@@ -484,14 +520,33 @@ def run_game(args, source, game, workspace, in_place):
         folder.mkdir(parents=True, exist_ok=True)
         environment[variable] = str(folder)
     with (workspace / "last-game.log").open("w", encoding="utf-8") as log:
-        status = launch(play, "native-upload-scatter", env_overrides=environment, display_mode=mode, low=low, output=log)
+        status = launch(play, "native-upload-scatter", env_overrides=environment, display_mode=mode, low=low, output=log,
+                        group_overrides=groups)
     if status:
         raise RuntimeError(f"Saros exited with code 0x{status & 0xffffffff:08x}. See {workspace / 'last-game.log'}")
     return 0
 
+def save_gui_settings(config, args, default_workspace):
+    for section in ("display", "input", "installation"):
+        if not config.has_section(section):
+            config.add_section(section)
+    config["display"].update({"preset": args.preset, "profile": args.profile, "mode": args.display})
+    config["input"]["aim"] = args.aim
+    config["installation"]["workspace"] = "" if args.workspace == default_workspace else str(args.workspace)
+    config["installation"]["in_place"] = "yes" if args.in_place else "no"
+    serialized = io.StringIO()
+    config.write(serialized)
+    try:
+        write_changed(KIT / "display.ini", serialized.getvalue().encode("utf-8"))
+        write_json(KIT / "last-game.json", {"folder": str(args.game)})
+    except PermissionError:
+        pass  # A read-only kit can still use these choices with a writable workspace.
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", type=Path, nargs="?", help="Game folder, eboot.bin or ZArchive (.zar)")
+    parser.add_argument("--gui", action="store_true", help="Open the Windows launcher window")
     parser.add_argument("--game", dest="game_option", type=Path, help="Game folder, eboot.bin or ZArchive (.zar)")
     display = parser.add_mutually_exclusive_group()
     display.add_argument("--fullscreen", dest="display", action="store_const", const="borderless",
@@ -499,6 +554,7 @@ if __name__ == "__main__":
     display.add_argument("--windowed", dest="display", action="store_const", const="windowed",
                          help="Use the selected preset's window size")
     parser.add_argument("--preset", choices=("1440p120", "720p60"), help="Override display.ini for this launch")
+    parser.add_argument("--profile", choices=PROFILES, help="Choose the gameplay profile for this launch")
     parser.add_argument("--aim", choices=("mouse", "controller"), help="Choose the camera input")
     parser.add_argument("--in-place", action="store_true", help="Link original game files across drives (automatic for .zar)")
     parser.add_argument("--workspace", "--build-dir", type=Path, help="Use a separate installation folder")
@@ -507,11 +563,19 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.game and args.game_option:
         parser.error("Use one game path.")
+    graphical = args.gui or not sys.argv[1:] or (len(sys.argv) == 2 and args.game is not None)
     try:
-        raise SystemExit(run(args))
+        if graphical:
+            from drop_in.launcher_dialog import choose
+            if not choose(args, KIT, discover, browse, read_json, save_gui_settings):
+                raise SystemExit(0)
+        status = run(args)
+        if graphical and (args.prepare_only or args.check):
+            ctypes.windll.user32.MessageBoxW(None, "The installation is ready to play.", "Play Saros", 0x40)
+        raise SystemExit(status)
     except (OSError, ValueError, RuntimeError, configparser.Error, subprocess.CalledProcessError) as error:
         message = str(error)
         print(f"Could not start Saros. {message}", file=sys.stderr, flush=True)
-        if not (args.prepare_only or args.check or args.workspace):
+        if graphical or not (args.prepare_only or args.check or args.workspace):
             ctypes.windll.user32.MessageBoxW(None, message, "Saros", 0x10)
         raise SystemExit(1)

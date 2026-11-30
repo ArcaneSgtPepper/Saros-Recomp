@@ -16,6 +16,7 @@ XISO = "f80a48bc7366f8072d487639e6461b6ff402e37e1a6ed6e96efc1aa3fb27151f"
 UNWRAP = "d5fe77f593faff316b2e513cc97582f1229789c998b7f790b1ce497d85f5e21a"
 RUNTIME_SCRIPTS = (
     "drop_in/play.py", "drop_in/archive_view.py", "drop_in/controls.ini", "build_display_profile.py", "recompile_guest.py",
+    "drop_in/performance-environment.json", "drop_in/launcher_dialog.py",
     "guest-files.json", "30fps-environment.json", "run_milestone.py",
     "experiments/interpolation/windowed_client.py", "experiments/interpolation/build_performance_profile.py",
 )
@@ -57,7 +58,15 @@ def assemble(a):
     (kit / "Game Files").mkdir()
     for name, path in checked.items():
         shutil.copyfile(path, libs / name)
-    shutil.copyfile(a.manifest, kit / "runtime/manifest.json")
+    if a.performance_renderer:
+        destination = kit / "runtime/performance/kyty_gpu.prx"
+        destination.parent.mkdir()
+        shutil.copyfile(a.performance_renderer, destination)
+        with destination.open("rb") as stream:
+            manifest["performance_renderer_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
+    elif "performance_renderer_sha256" in manifest:
+        raise ValueError("Pass --performance-renderer for this manifest.")
+    (kit / "runtime/manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     for name in RUNTIME_SCRIPTS:
         out = kit / "windows" / name
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -88,6 +97,7 @@ def assemble(a):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--performance-renderer", type=Path, help="November 30 performance build of kyty_gpu.prx")
     parser.add_argument("--xiso", type=Path, help="Optional SimpleXisoDrive 1.6.0 win-x64 release ZIP")
     for flag in ("output", "manifest", "libs", "relinker", "unwrap", "python-zip", "pywin32", "repak", "cxx",
                  "host-notices", "renderer-notices"):

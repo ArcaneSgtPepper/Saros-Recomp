@@ -17,6 +17,26 @@ import recompile_guest as guest
 
 
 class LauncherCompatibility(unittest.TestCase):
+    def test_profile_selection_with_older_installs_and_presets(self):
+        runtime = {"performance_renderer_sha256": "available"}
+        self.assertEqual(play.resolve_profile("auto", False, runtime), "performance")
+        self.assertEqual(play.resolve_profile("auto", True, runtime), "classic")
+        self.assertEqual(play.resolve_profile("auto", False, {}), "classic")
+        for profile in ("performance", "fast", "reduced-detail"):
+            self.assertEqual(play.resolve_profile(profile, False, runtime), profile)
+            with self.assertRaises(ValueError):
+                play.resolve_profile(profile, True, runtime)
+            with self.assertRaises(ValueError):
+                play.resolve_profile(profile, False, {})
+
+    def test_framing_changes_only_the_title_in_each_manifest(self):
+        for low in (False, True):
+            old = guest.guest_manifest(low)
+            corrected = guest.guest_manifest(low, updated_framing=True)
+            self.assertEqual(old.keys(), corrected.keys())
+            self.assertEqual([name for name in old if old[name] != corrected[name]], ["Saros.exe"])
+        self.assertNotEqual(guest.FRAMED_EXE, guest.FRAMED_LOW_EXE)
+
     @unittest.skipUnless(os.getenv("SAROS_TEST_KIT") and os.getenv("ZARCHIVE_EXE"),
                          "requires the assembled Windows kit, Dokan and the ZArchive writer")
     def test_compressed_source_survives_remount(self):

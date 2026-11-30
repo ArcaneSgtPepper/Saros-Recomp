@@ -1,0 +1,149 @@
+diff --git a/core/relinker/codegen/include/codegen/x86/RedZoneFramer.hpp b/core/relinker/codegen/include/codegen/x86/RedZoneFramer.hpp
+index 61f1ab09a49..381e0bbd366 100644
+--- a/core/relinker/codegen/include/codegen/x86/RedZoneFramer.hpp
++++ b/core/relinker/codegen/include/codegen/x86/RedZoneFramer.hpp
+@@ -45,6 +45,7 @@ struct RedZoneFrameReport {
+     std::size_t Relocated = 0;
+     std::size_t RelocatedCases = 0;
+     std::size_t RelocatedOpenJumps = 0;
++    std::size_t LateFramePointer = 0;
+     std::map<std::string, std::size_t> Skipped;
+     std::size_t FramedWithCalls = 0;
+     std::size_t LeaveExits = 0;
+diff --git a/core/relinker/codegen/src/x86/RedZoneFramer.cpp b/core/relinker/codegen/src/x86/RedZoneFramer.cpp
+index 2354637d3c0..f79dccd09f4 100644
+--- a/core/relinker/codegen/src/x86/RedZoneFramer.cpp
++++ b/core/relinker/codegen/src/x86/RedZoneFramer.cpp
+@@ -947,6 +947,33 @@ void frameSegment(
+             if (openJump) ++report.RelocatedOpenJumps;
+             return nullptr;
+         };
++        const auto lateFramePointer = [&]() {
++            if (body[0].Length == 1 && at(0)[0] == 0x55) return false;
++            for (const auto& insn : body)
++                if (insn.Info.FlowKind == ControlFlowKind::Call || insn.Info.FlowKind == ControlFlowKind::IndirectCall) return false;
++            for (std::size_t k = 1; k + 1 < body.size(); ++k) {
++                if (body[k].Length != 1 || at(k)[0] != 0x55 || body[k + 1].Length != 3 || std::memcmp(at(k + 1), "\x48\x89\xe5", 3) != 0) continue;
++                std::size_t q = k + 2;
++                std::int64_t frame = 0;
++                while (q < body.size() && pushedRegister(at(q), body[q])) {
++                    frame += 8;
++                    ++q;
++                }
++                if (q < body.size())
++                    if (const auto adjustment = rspAdjustment(at(q), body[q]); adjustment && *adjustment < 0) frame -= *adjustment;
++                for (std::size_t j = k + 2; j < body.size(); ++j) {
++                    const auto use = memoryUse(at(j), body[j]);
++                    if (use.RbpBased && use.RbpDisp < -frame && use.RbpDisp >= -frame - kRedZoneBytes) return true;
++                }
++            }
++            return false;
++        };
++        if (lateFramePointer()) {
++            ++report.RedZoneFunctions;
++            ++report.LateFramePointer;
++            if (const auto relocation = relocate()) skip(relocation, "frame pointer set up after the entry");
++            continue;
++        }
+         const char* firstReason = nullptr;
+         for (bool asThunk = false;; asThunk = true) {
+             const bool rbpPrologue = body[0].Length == 1 && at(0)[0] == 0x55 && body[1].Length == 3 && std::memcmp(at(1), "\x48\x89\xe5", 3) == 0;
+diff --git a/core/relinker/codegen/tests/RedZoneFramerExecutionTests.cpp b/core/relinker/codegen/tests/RedZoneFramerExecutionTests.cpp
+index 206d7452d81..4a78bab9991 100644
+--- a/core/relinker/codegen/tests/RedZoneFramerExecutionTests.cpp
++++ b/core/relinker/codegen/tests/RedZoneFramerExecutionTests.cpp
+@@ -473,6 +473,23 @@ std::vector<Leaf> relocatedLeaves() {
+     };
+ }
+ 
++std::vector<Leaf> lateFramePointerLeaves() {
++    return {
++        {"leaf testing rsi before push rbp, mov rbp, rsp and spilling 0x10 below rsp through rbp", {
++            0x48, 0x85, 0xf6, 0x74, 0x1b, 0x55, 0x48, 0x89, 0xe5, 0x53, 0x48, 0x89, 0x7d, 0xe8, 0x31, 0xc0,
++            0xb9, 0x08, 0x00, 0x00, 0x00, 0x48, 0x03, 0x45, 0xe8, 0xff, 0xc9, 0x75, 0xf8, 0x5b, 0x5d, 0xc3,
++            0x31, 0xc0, 0xc3,
++        }, 8 * kA},
++        {"leaf testing rdi before a frame pointer and five pushes, keeping values 0x8 and 0x80 below rsp", {
++            0x48, 0x85, 0xff, 0x74, 0x39, 0x55, 0x48, 0x89, 0xe5, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41,
++            0x54, 0x53, 0x48, 0x89, 0x75, 0xd0, 0x48, 0x89, 0x95, 0x58, 0xff, 0xff, 0xff, 0x31, 0xc0, 0xb9,
++            0x04, 0x00, 0x00, 0x00, 0x48, 0x03, 0x45, 0xd0, 0x48, 0x03, 0x85, 0x58, 0xff, 0xff, 0xff, 0xff,
++            0xc9, 0x75, 0xf1, 0x5b, 0x41, 0x5c, 0x41, 0x5d, 0x41, 0x5e, 0x41, 0x5f, 0x5d, 0xc3, 0x31, 0xc0,
++            0xc3,
++        }, 4 * (kB + kC)},
++    };
++}
++
+ void writeRel32(std::uint8_t* at, const std::uint64_t target, const std::uint64_t next) {
+     const auto displacement = static_cast<std::int64_t>(target) - static_cast<std::int64_t>(next);
+     require(displacement >= std::numeric_limits<std::int32_t>::min() && displacement <= std::numeric_limits<std::int32_t>::max(), "a stub jump is out of rel32 range");
+@@ -694,6 +711,8 @@ int main() {
+         require(switched.Exits == 4 && switched.WidenedExits == 4, "the leaves with jump tables were framed with " + std::to_string(switched.Exits) + " exits, " + std::to_string(switched.WidenedExits) + " widened, not 4 and 4");
+         const auto relocated = runLeaves(relocatedLeaves());
+         require(relocated.Relocated == 9 && relocated.RelocatedCases == 2 && relocated.RelocatedOpenJumps == 0 && relocated.Skipped.empty(), "the leaves that cannot be framed in place were relocated " + std::to_string(relocated.Relocated) + " times with " + std::to_string(relocated.RelocatedCases) + " case jumps and " + std::to_string(relocated.RelocatedOpenJumps) + " open jumps and " + std::to_string(relocated.Skipped.size()) + " skip reasons, not 9, 2, 0 and 0");
++        const auto late = runLeaves(lateFramePointerLeaves());
++        require(late.LateFramePointer == 2 && late.Relocated == 2 && late.Skipped.empty(), "the leaves that set up their frame pointer after a check were relocated " + std::to_string(late.Relocated) + " times, " + std::to_string(late.LateFramePointer) + " as late frame pointers, with " + std::to_string(late.Skipped.size()) + " skip reasons, not 2, 2 and 0");
+         verifySkippedLeaves(skippedDirectRspLeaves());
+         std::cout << "red-zone framer execution tests passed\n";
+         return 0;
+diff --git a/core/relinker/codegen/tests/RedZoneFramerTests.cpp b/core/relinker/codegen/tests/RedZoneFramerTests.cpp
+index 5e1adf9ddef..5f60505667c 100644
+--- a/core/relinker/codegen/tests/RedZoneFramerTests.cpp
++++ b/core/relinker/codegen/tests/RedZoneFramerTests.cpp
+@@ -321,6 +321,37 @@ void skipsLeavesWithOperandsThatCannotMove() {
+     require(report.Skipped.at("EVEX rsp operand with a scaled displacement") == 1 && report.Skipped.size() == 1, "an EVEX operand, whose 8-bit displacement is scaled, was not refused");
+ }
+ 
++void relocatesLeavesThatSetUpTheirFramePointerAfterACheck() {
++    std::vector<std::uint8_t> below{0x48, 0x85, 0xf6, 0x74, 0x14};
++    append(below, Prologue);
++    append(below, StoreBelowPushes);
++    append(below, LoadBelowPushes);
++    append(below, Exit);
++    below.push_back(0xc3);
++    std::vector<std::uint8_t> inside{0x48, 0x85, 0xf6, 0x74, 0x10};
++    append(inside, Prologue);
++    append(inside, LoadAbovePushes);
++    append(inside, Exit);
++    inside.push_back(0xc3);
++    std::vector<std::uint8_t> calling{0x48, 0x85, 0xf6, 0x74, 0x15};
++    append(calling, Prologue);
++    append(calling, StoreBelowPushes);
++    append(calling, {0xe8, 0x00, 0x00, 0x00, 0x00});
++    append(calling, Exit);
++    calling.push_back(0xc3);
++    const auto input = image({below, inside, calling});
++    Codegen::RedZoneFrameReport report;
++    std::vector<Codegen::RedZoneDisplacement> displacements;
++    const auto sites = Codegen::FrameRedZoneFunctions(input.bytes, input.segments, input.functions, {}, report, displacements);
++    require(report.RedZoneFunctions == 1 && report.LateFramePointer == 1 && report.Relocated == 1 && report.Framed == 1 && report.Skipped.empty(), "only the leaf that keeps values below its pushes after a late frame pointer should be relocated");
++    require(sites.size() == 1 && displacements.empty() && sites[0].Address == input.functions[0].Begin && sites[0].Length == 5 && sites[0].JoinBack == 0, "the late frame-pointer leaf was not relocated through one jump at its entry");
++    const std::vector<std::uint8_t> lower{0x48, 0x8d, 0x64, 0x24, 0x80};
++    const std::vector<std::uint8_t> framePointer{0x48, 0x8d, 0xac, 0x24, 0x80, 0x00, 0x00, 0x00};
++    const auto& body = sites[0].Body;
++    require(body.size() > lower.size() && std::equal(lower.begin(), lower.end(), body.begin()), "the relocated leaf does not lower rsp by the red zone at its entry");
++    require(std::search(body.begin(), body.end(), framePointer.begin(), framePointer.end()) != body.end(), "the relocated leaf does not set rbp to the original rsp");
++}
++
+ const std::vector<std::uint8_t> PushRbx{0x53};
+ const std::vector<std::uint8_t> PopRbxExit{0x5b, 0xc3};
+ const std::vector<std::uint8_t> Ret{0xc3};
+@@ -1207,6 +1238,7 @@ int main() {
+         stubsShortOperandsAtRspBeforeABranchWithTheInstructionsBeforeThem();
+         skipsShortOperandsAtRspWhoseWidenedStubCoversABranchTarget();
+         skipsLeavesWithOperandsThatCannotMove();
++        relocatesLeavesThatSetUpTheirFramePointerAfterACheck();
+         widensShortProloguesAndExits();
+         widensAShortFramePointerPrologue();
+         framesLeavesWithoutPushes();
+diff --git a/core/relinker/relinker/src/pipeline/RedZoneFraming.cpp b/core/relinker/relinker/src/pipeline/RedZoneFraming.cpp
+index fe1672c53c9..01205693a20 100644
+--- a/core/relinker/relinker/src/pipeline/RedZoneFraming.cpp
++++ b/core/relinker/relinker/src/pipeline/RedZoneFraming.cpp
+@@ -50,6 +50,7 @@ RedZoneFramingResult FrameRedZoneImage(std::vector<std::uint8_t>& bytes, const s
+     if (report.FramedWithCalls != 0) { std::ostringstream text; text << prefix << ": " << report.FramedWithCalls << " frame-pointer functions that call keep values below RSP and are framed too\n"; say(text); }
+     if (report.ReturnThunks != 0) { std::ostringstream text; text << prefix << ": " << report.ReturnThunks << " leaves return through a thunk, as their exits could not be patched\n"; say(text); }
+     if (report.Relocated != 0) { std::ostringstream text; text << prefix << ": " << report.Relocated << " leaves relocated whole into a stub, as their frames could not be patched in place (" << report.RelocatedCases << " jump-table cases enter through a jump; " << report.RelocatedOpenJumps << " leaves have an indirect jump that leaves the stub)\n"; say(text); }
++    if (report.LateFramePointer != 0) { std::ostringstream text; text << prefix << ": " << report.LateFramePointer << " leaves set up their frame pointer after a check at the entry and keep values below it; relocated whole into a stub\n"; say(text); }
+     if (report.WidenedPrologues != 0 || report.WidenedExits != 0) { std::ostringstream text; text << prefix << ": " << report.WidenedPrologues << " prologues widened over the instructions after them and " << report.WidenedExits << " exits over the instructions before them, as they were shorter than a jump (" << report.WidenedOperands << " rsp operands moved into their stubs)\n"; say(text); }
+     if (report.UncoveredRanges != 0) {
+         std::ostringstream text;

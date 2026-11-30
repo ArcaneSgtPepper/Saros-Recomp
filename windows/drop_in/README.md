@@ -1,11 +1,14 @@
 # Windows drop-in launcher
 
-Extract the assembled kit and drop a Saros folder, its `eboot.bin`, or a `.zar` onto **Play Saros.exe**. Double-click the same executable to resume. The folder chooser also accepts a game directory. Use a decrypted dump of PPSA07631 version 01.000.000. The launcher generates the Windows guest and display overlays from that input. It stores the prepared game, saves and logs in **Saros Windows** by default.
+Extract the assembled kit and drop a Saros folder, its `eboot.bin`, or a `.zar` onto **Play Saros.exe**. Double-click to open the Windows GUI. Select your game, installation and saves folder, resolution, gameplay profile, display mode and camera input. Click **Play** to start or resume. **Prepare files** builds the installation and **Verify / repair** checks it. The window remembers these choices. Use a decrypted dump of PPSA07631 version 01.000.000. The launcher generates the Windows guest and display overlays from that input. It stores the prepared game, saves and logs in **Saros Windows** by default.
 
 The launcher supports drag-and-drop and these arguments.
 
 ```text
 Play Saros.exe [game folder, eboot.bin or .zar]
+Play Saros.exe --gui
+Play Saros.exe --game PATH --profile fast
+Play Saros.exe --game PATH --profile reduced-detail
 Play Saros.exe --game PATH [--build-dir PATH] [--fullscreen | --windowed]
 Play Saros.exe --game PATH --prepare-only
 Play Saros.exe --game PATH --check
@@ -16,6 +19,17 @@ Play Saros.exe --game "E:\Games\Saros.zar" --fullscreen
 On a single NTFS volume, the launcher hard-links large content files. On different volumes the default folder setup copies them. Use `--in-place` to link the original files, including across volumes. Cross-volume links require Windows Developer Mode or the symbolic-link privilege. The launcher writes the generated Windows images, project descriptor (if missing), command line, profile overlays and saves into its workspace.
 
 Edit `display.ini` beside **Play Saros.exe** to choose `1440p120` or `720p60`, and `windowed` or `borderless`. The latter uses the current Windows desktop mode. Changing the preset rebuilds the title and the two overlays. The lower preset requests a 1280 Ã— 720 game output, 60 Hz guest vblank and a 60 FPS cap. In the same file, set `aim = controller` to stop automatic mouse capture from overriding the physical right stick. Command-line options override these settings for one launch.
+
+### Gameplay profiles
+
+| Profile | Behavior |
+| --- | --- |
+| Performance | Default at 1440p. Native FXAA, ray tracing disabled and standard performance detail. |
+| Fast | Adds the transient render-target refresh optimization at the same detail settings. |
+| Fast · reduced detail | Adds coarser Nanite geometry and lower scene detail. |
+| Classic | Uses the earlier renderer and display profile. Available at both resolutions and selected automatically at 720p. |
+
+Switching profiles within one installation keeps the saves. Each renderer builds its shader cache during play. The CLI accepts `--profile auto|performance|fast|reduced-detail|classic`. [Native movement measurements](../experiments/renderer-nov30/README.md)
 
 ### ZArchive
 
@@ -29,7 +43,7 @@ The launcher also recognizes the reconstructed hash reported in issue #4 (`36f8d
 
 ## Building a kit
 
-The packaging script accepts a manifest with flat host library filenames and their SHA-256 digests under `files`, a digest under `relinker_sha256`, and optional per-game launch variables under `environment`. Use the host and renderer notices for the particular binaries being assembled. Corresponding-source archives and their build instructions belong alongside the release. The v0.2.0 Windows release contains the assembled player kit. The v0.1.0 release contains the original developer kit.
+The packaging script accepts a manifest with flat host library filenames and their SHA-256 digests under `files`, a digest under `relinker_sha256`, and optional per-game launch variables under `environment`. Use the host and renderer notices for the particular binaries being assembled. Corresponding-source archives and their build instructions belong alongside the release. Pass the rebuilt November 30 renderer with `--performance-renderer`. For the corrected relinker use `"guest_framing": "late-frame-pointer"` in the JSON manifest and supply the new `relinker_sha256`. [Release-candidate source and build notes](../experiments/renderer-nov30/README.md) The v0.1.0 release contains the original developer kit.
 
 The assembler checks the pinned Python, pywin32 and repak archives and the original LF-encoded unwrap script before extraction. Pass `--xiso release_1.6.0_win-x64.zip` to include the verified mount helper and its license. The assembler compiles the Windows entry point with MinGW and checks imports using the embedded interpreter.
 
