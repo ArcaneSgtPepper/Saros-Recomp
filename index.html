@@ -18,18 +18,21 @@
     <section class="intro" aria-labelledby="title"><div><p class="kicker">Windows recompile</p><h1 id="title">Saros<span>.</span></h1></div><p class="intro-meta">Prologue<br><span>Gameplay &amp; performance</span></p></section>
     <div class="stage">
       <figure><video controls autoplay muted loop playsinline preload="auto" poster="media/prologue.jpg" aria-label="Saros prologue gameplay with the player sprinting in circles as the camera turns"><source src="media/prologue.mp4" type="video/mp4"></video>
-      <figcaption><span><i></i> Prologue movement</span><a href="media/prologue.mp4">Open recording ↗</a></figcaption></figure>
-      <aside aria-label="Current movement benchmark"><p id="preset" class="kicker">Movement average</p><p class="metric"><strong id="fps">—</strong> <span>FPS</span></p><p class="resolution">2560 × 1440</p><p class="details">Native render resolution<br>RTX 5080 · Core i9-14900K</p><div class="target"><div class="scale"><b id="bar"></b></div><div class="scale-label"><span>0</span><span>120 FPS goal</span></div></div><a class="method" href="#benchmark">View frame timings ↓</a></aside>
+      <figcaption><span><i></i> Prologue recording <time id="recording-date"></time></span><a href="media/prologue.mp4">Open recording ↗</a></figcaption></figure>
+      <aside aria-label="Current movement benchmark"><p id="preset" class="kicker">Movement average</p><p class="metric"><strong id="fps">—</strong> <span>FPS</span></p><p class="resolution">2560 × 1440</p><p class="details">Native render resolution<br>RTX 5080 · Core i9-14900K</p><div class="target"><div class="scale"><b id="bar"></b></div><div class="scale-label"><span>0</span><span>120 FPS goal</span></div></div><a id="benchmark-link" class="method" href="#benchmark">View movement averages ↓</a></aside>
     </div>
-    <section id="benchmark" aria-labelledby="bench-title"><div class="section-title"><h2 id="bench-title">Latest movement milestone</h2><time id="date"></time></div>
-    <p>The benchmark measures two 30-second prologue routes with simultaneous sprinting, steering and camera rotation. The average divides completed game frames by total elapsed time, including stalls. The video shows a separate movement pass. <a href="windows/drop_in/release-benchmark.json">The v0.2.0 Windows release averaged 33.57 FPS across its two warm routes.</a></p>
+    <section id="benchmark" class="benchmark-section" aria-labelledby="bench-title"><div class="section-title"><h2 id="bench-title">Development renderer averages</h2><time id="profile-date" datetime="2026-11-30">November 30, 2026</time></div>
+    <p>Each qualifying launch covered a tight circle and a wide turn, with 30 seconds of consecutive native frames on each route at 1440p with frame generation off. Each average divides completed frames by total elapsed time across qualifying launches, including stalls. The portable Windows build was tested separately.</p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Profile</th><th scope="col">Tight route FPS</th><th scope="col">Wide route FPS</th><th scope="col">Combined FPS</th><th scope="col">Qualifying launches</th></tr></thead><tbody id="profiles"></tbody></table></div>
+    <p class="note"><a id="profile-data" href="windows/experiments/renderer-nov30/measurements.json">Per-run frame counts and elapsed times</a></p>
+    </section>
+    <section id="recorded-milestone" class="benchmark-section" aria-labelledby="recorded-title"><div class="section-title"><h2 id="recorded-title">Recorded movement milestone</h2><time id="date"></time></div>
+    <p>The recorded build averaged <strong id="recorded-fps">—</strong> FPS across the two movement routes. The video shows a separate pass on that build. <a href="windows/drop_in/release-benchmark.json">The v0.2.0 Windows release averaged 33.57 FPS across its two warm routes.</a></p>
     <div class="table-wrap"><table><thead><tr><th>Movement route</th><th>Frames</th><th>Average FPS</th><th>95th percentile frame time</th></tr></thead><tbody id="routes"></tbody></table></div>
     <p id="comparison" class="note"></p><p id="display" class="note"></p><p id="milestone" class="note"></p>
-    <p class="note"><a href="#renderer-experiment">See the November 27 renderer experiment ↓</a></p>
     <noscript><p>Read the frame counts, elapsed times and resolution in the benchmark data below.</p></noscript></section>
-    <section id="renderer-experiment" aria-labelledby="renderer-title">
-      <div class="section-title"><h2 id="renderer-title">Experimental renderer</h2><time datetime="2026-11-30">November 30, 2026</time></div>
-      <p>At native 1440p, the November 30 development build recorded median tight and wide route rates of 89.74 / 82.99 FPS in Performance, 99.05 / 88.56 in Fast and 107.46 / 99.95 with reduced detail. Twelve of 15 launches qualified. <a href="windows/experiments/renderer-nov30/measurements.json">Per-run measurements</a></p>
+    <section id="renderer-experiment" class="benchmark-section" aria-labelledby="renderer-title">
+      <div class="section-title"><h2 id="renderer-title">November 27 renderer experiment</h2><time datetime="2026-11-27">November 27, 2026</time></div>
       <p>The November 27 x28 build averaged <strong>63.21 completed flips per second</strong> at native 1440p across three runs of both prologue routes. The control averaged 53.54. All nine runs skipped some compute dispatches, so image equivalence across both routes remains unverified.</p>
       <div class="table-wrap"><table>
         <thead><tr><th scope="col">Build</th><th scope="col">Tight route</th><th scope="col">Wide route</th><th scope="col">Both routes</th></tr></thead>
